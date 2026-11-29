@@ -1,0 +1,29 @@
+<mapping>
+        <name>Subunit Role Assignment</name>
+
+        <strength>strong</strength>
+
+        <authoritative>true</authoritative>
+
+        <source>
+            <path>extension/subunit</path>
+        </source>
+
+        <expression>
+            <assignmentTargetSearch
+                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                xsi:type="c:AssignmentTargetSearchExpressionEvaluatorType">
+
+                <targetType>c:RoleType</targetType>
+
+                <filter>
+                    <q:text>name = $subunit</q:text>
+                </filter>
+
+            </assignmentTargetSearch>
+        </expression>
+
+        <target>
+            <path>assignment</path>
+        </target>
+    </mapping>

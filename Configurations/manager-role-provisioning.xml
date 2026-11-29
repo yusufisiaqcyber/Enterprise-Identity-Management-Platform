@@ -1,0 +1,18 @@
+    <autoassign>
+        <enabled>true</enabled>
+        <focus>
+            <mapping id="7">
+                <strength>strong</strength>
+                <condition>
+                    <filter>
+                        <filter>
+                            <q:text>extension/subunit = "Accounts" and extension/isManager = true</q:text>
+                        </filter>
+                    </filter>
+                </condition>
+            </mapping>
+            <selector>
+                <type>UserType</type>
+            </selector>
+        </focus>
+    </autoassign>

@@ -1,0 +1,168 @@
+services:
+  # --- Database for Keycloak Persistence ---
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    networks:
+      - npm_network
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KC_DB_USER}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?Set KC_DB_PASSWORD in .env}
+    volumes:
+      - keycloak_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # --- Identity Provider ---
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak
+    command: start
+    networks:
+      - npm_network
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${KC_DB_USER}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_PROXY_HEADERS: "xforwarded"
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: 8080
+      KC_HOSTNAME: ${KC_HOSTNAME}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_BACKCHANNEL: "false"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?Set KC_ADMIN_PASSWORD in .env}
+      KC_LOG_LEVEL: ${KC_LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "jenkins.iam:host-gateway"
+    volumes:
+      - ./rootCA.pem:/opt/keycloak/conf/truststores/rootCA.pem:ro
+
+  # --- IGA ORCHESTRATOR (MIDPOINT) ---
+  midpoint-data:
+    image: postgres:16
+    container_name: midpoint-data
+    environment:
+      POSTGRES_DB: midpoint
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${MP_DB_PASSWORD:?Set MP_DB_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --lc-collate=en_US.utf8 --lc-ctype=en_US.utf8
+    volumes:
+      - midpoint_data:/var/lib/postgresql/data
+    networks:
+      - npm_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d midpoint"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  midpoint:
+    image: evolveum/midpoint:4.11.0
+    container_name: midpoint
+    # command: ["bash", "-c", "cd /opt/midpoint && bin/midpoint.sh init-native && bin/ninja.sh run-sql --create --mode repository && bin/ninja.sh run-sql --create --mode audit"]
+    environment:
+      MP_DB_HOST: midpoint-data
+      MP_DB_PORT: 5432
+      MP_DB_NAME: midpoint
+      MP_DB_USER: postgres
+      MP_DB_PASSWORD: ${MP_DB_PASSWORD}
+      # Natively handles dialect schema definitions on boot:
+      MP_SET_midpoint_repository_database: postgresql
+      MP_SET_midpoint_repository_jdbcUrl: jdbc:postgresql://midpoint-data:5432/midpoint
+      MP_SET_midpoint_repository_jdbcUsername: postgres
+      MP_SET_midpoint_repository_jdbcPassword: ${MP_DB_PASSWORD}
+      MP_UNSET_midpoint_repository_hibernateHbm2ddl: "1"
+      MP_NO_ENV_COMPAT: "1"
+      # Forces baseline file creation & SQL updates natively if empty:
+      MP_INIT_CFG: /opt/midpoint/var
+      MP_INIT_SCHEMA: "true"
+      MP_MEM_INIT: ${MP_MEM_INIT:-2048m}
+      MP_MEM_MAX: ${MP_MEM_MAX:-6144m}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      JAVA_OPTS: >-
+        -Djavax.net.ssl.trustStore=/opt/midpoint/var/keystore.jceks
+        -Djavax.net.ssl.trustStorePassword=${MP_TRUSTSTORE_PASSWORD}
+        -Djavax.net.ssl.trustStoreType=JCEKS
+        -Dcom.fasterxml.jackson.core.main.maxStringLength=50000000
+    depends_on:
+      midpoint-data:
+        condition: service_healthy
+    volumes:
+      - midpoint_home:/opt/midpoint/var
+      - ./rootCA.pem:/opt/midpoint/var/rootCA.pem:ro
+    extra_hosts:
+      - "server.cybernuggetz.iam:192.168.100.10"
+      - "keycloak.iam:host-gateway"
+    networks:
+      - npm_network
+
+  cert-init:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: jenkins-cert-init
+    user: root
+    volumes:
+      - ./rootCA.pem:/certs/rootCA.pem:ro
+      - jenkins_cacerts:/cacerts-volume
+    command: |
+      bash -c '
+        cp "$${JAVA_HOME}/lib/security/cacerts" /cacerts-volume/cacerts &&
+        "$${JAVA_HOME}/bin/keytool" -importcert -noprompt \
+          -keystore /cacerts-volume/cacerts \
+          -storepass changeit \
+          -alias "custom-rootca" \
+          -file /certs/rootCA.pem
+      '
+
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: jenkins
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - jenkins_cacerts:/cacerts:ro
+    environment:
+      - JAVA_OPTS=-Djavax.net.ssl.trustStore=/cacerts/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+    networks:
+      - npm_network
+    extra_hosts:
+      - "keycloak.iam:host-gateway"
+
+  nextcloud:
+    image: nextcloud:35.0.3
+    container_name: nextcloud
+    environment:
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: "api.aim localhost"
+      NEXTCLOUD_OVERWRITEHOST: "api.aim"
+      NEXTCLOUD_OVERWRITEPROTOCOL: "https"
+      NEXTCLOUD_OVERWRITECLIURL: "https://api.aim"
+      NEXTCLOUD_TRUSTED_PROXIES: "172.31.0.1/16"
+    volumes:
+      - nextcloud_data:/var/www/html
+    networks:
+      - npm_network
+  
+networks:
+  npm_network:
+    external: true
+
+volumes:
+  keycloak_db_data:
+  midpoint_data:
+  midpoint_home:
+  jenkins_home:
+  jenkins_cacerts:
+  nextcloud_data:
