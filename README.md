@@ -92,7 +92,7 @@ The CSV dataset supplies workforce attributes such as:
 - Manager status
 - Location
 
-# The employee identifier is mapped into the midPoint identity `name` property and is used as the identity correlation value in this implementation.#
+# The employee identifier is mapped into the midPoint identity `name` property and is used as the identity correlation value in this implementation.
 
 ### 5.2 Attribute flow
 
