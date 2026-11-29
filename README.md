@@ -124,18 +124,17 @@ The table above reflects the mapping documented in the implementation notes.
 
 | Capability | Implementation in this lab | Evidence to link |
 |---|---|---|
-| Authoritative source ingestion | CSV resource configured in midPoint with inbound attribute mappings and synchronization rules | `evidence/` |
-| Identity correlation | Employee ID mapped to the midPoint identity identifier | `evidence/` |
-| Attribute extension | Custom midPoint extension attributes used for workforce-specific values | `midpoint/` |
-| Dynamic role assignment | Object template assigns a subunit role based on `extension/subunit` | `midpoint/` |
-| Directory provisioning | AD resource configuration includes account, activation, credential, and group entitlement handling | `midpoint/` |
-| Keycloak provisioning | Keycloak connector resource and outbound attribute mappings | `midpoint/` |
-| OIDC SSO | Keycloak realm/client integration with Jenkins | `evidence/` |
-| SAML SSO | Keycloak SAML client integration with Nextcloud | `evidence/` |
-| Group-based access | Keycloak group/role claims used by downstream applications | `evidence/` |
-| Separation of duties | MidPoint role policy rules define incompatible role combinations and policy actions | `governance/` and `evidence/` |
-| Mover scenario | Changing a user's subunit in the CSV caused the previous role-derived access to be removed and the new role-derived access to be applied | `tests/` and `evidence/` |
-| Access certification | A midPoint campaign was configured to review users associated with the Account role and their assignments | `governance/` and `evidence/` |
+| Authoritative source ingestion | CSV resource configured in midPoint with inbound attribute mappings and synchronization rules | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/midpoint-inbound-mapping.png) |
+| Identity correlation | Employee ID mapped to the midPoint identity identifier | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/user%20details.png) |
+| Attribute extension | Custom midPoint extension attributes used for workforce-specific values | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/midpoint%20schema%20extension.png) |
+| Dynamic role assignment | Object template assigns a subunit role based on `extension/subunit` | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/object%20template.png) |
+| Keycloak provisioning | Keycloak connector resource and outbound attribute mappings | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/keycloak%20outbound%20mapping.png) |
+| OIDC SSO | Keycloak realm/client integration with Jenkins | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/keycloak%20jenkins%20client%20configuration.png) |
+| SAML SSO | Keycloak SAML client integration with Nextcloud | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/keycloak-nextclous%20federation.png) |
+| Group-based access | Keycloak group/role claims used by downstream applications | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/saml%20downstream.png) |
+| Separation of duties | MidPoint role policy rules define incompatible role combinations and policy actions | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/SoD%20conflict%20firing.png) |
+| Mover scenario | Changing a user's subunit in the CSV caused the previous role-derived access to be removed and the new role-derived access to be applied | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/midpoint-users.png) |
+| Access certification | A midPoint campaign was configured to review users associated with the Account role and their assignments | [evidence](https://github.com/yusufisiaqcyber/Enterprise-Identity-Management-Platform/blob/main/Screenshots/Access%20certification%20campaign.png) |
 
 
 
